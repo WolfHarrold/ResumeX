@@ -1,0 +1,1129 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Resumex - Resume Generator</title>
+    <style>
+        /* --- Theme Variables --- */
+        :root[data-theme="dark"] {
+            --bg-page: #0a0a0a;
+            --bg-widget: #141414;
+            --bg-input: #1a1a1a;
+            --text-main: #f0f0f0;
+            --text-muted: #a0a0a0;
+            --primary: #c0c0c0;
+            --primary-hover: #ffffff;
+            --border-color: #333333;
+            --header-bg: #000000;
+            --header-text: #c0c0c0;
+            --header-border: #c0c0c0;
+            --sidebar-bg: rgba(26, 26, 26, 0.5);
+            --card-bg: rgba(26, 26, 26, 0.3);
+            --btn-bg: #333333;
+            --btn-text: #ffffff;
+            --btn-hover: #555555;
+            --dl-btn-bg: #c0c0c0;
+            --dl-btn-text: #000000;
+            --dl-btn-hover: #ffffff;
+            --danger: #ef4444;
+            --atlas-bg: #111111;
+        }
+
+        :root[data-theme="light"] {
+            --bg-page: #f4f5f8;
+            --bg-widget: #ffffff;
+            --bg-input: #ffffff;
+            --text-main: #222222;
+            --text-muted: #555555;
+            --primary: #1b365d;
+            --primary-hover: #2a508a;
+            --border-color: #ced4da;
+            --header-bg: linear-gradient(180deg, #1b365d 0%, #2a508a 100%);
+            --header-text: #ffffff;
+            --header-border: #38b6b1;
+            --sidebar-bg: #f8fafc;
+            --card-bg: #f8fafc;
+            --btn-bg: #38b6b1;
+            --btn-text: #ffffff;
+            --btn-hover: #2fa19c;
+            --dl-btn-bg: #1b365d;
+            --dl-btn-text: #ffffff;
+            --dl-btn-hover: #38b6b1;
+            --danger: #d2232a;
+            --atlas-bg: #f0f4f8;
+        }
+
+        body {
+            font-family: -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+            background-color: var(--bg-page);
+            color: var(--text-main);
+            margin: 0;
+            padding: 30px 20px;
+            display: flex;
+            height: 100vh;
+            box-sizing: border-box;
+            overflow: hidden;
+            transition: background-color 0.3s ease, color 0.3s ease;
+        }
+
+        /* --- App Layout - Centered A4 Proportion --- */
+        .app-container {
+            display: flex;
+            width: 100%;
+            justify-content: center;
+            gap: 20px;
+            height: 100%;
+        }
+
+        .editor-pane {
+            width: 100%;
+            max-width: 850px;
+            background: var(--bg-widget);
+            border-radius: 12px;
+            border: 1px solid var(--border-color);
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+            box-shadow: 0 15px 35px rgba(0,0,0,0.6);
+            position: relative;
+        }
+
+        .preview-pane {
+            width: 0;
+            opacity: 0;
+            max-width: 850px;
+            background: #e2e8f0;
+            border-radius: 12px;
+            border: 1px solid var(--border-color);
+            transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+        }
+
+        .preview-pane.open { width: 100%; opacity: 1; }
+
+        .preview-header {
+            background: var(--bg-widget);
+            padding: 15px;
+            border-bottom: 1px solid var(--border-color);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .preview-title { margin: 0; font-size: 14px; color: var(--primary); text-transform: uppercase; letter-spacing: 1px; font-weight: bold; }
+
+        .preview-frame-container {
+            flex: 1;
+            padding: 20px;
+            overflow-y: auto;
+            display: flex;
+            justify-content: center;
+            background: #cbd5e1;
+        }
+
+        iframe#preview-frame {
+            width: 8.5in;
+            height: 11in;
+            background: white;
+            border: none;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.2);
+            transform-origin: top center;
+            transform: scale(0.65);
+        }
+
+        @media (max-width: 1400px) { iframe#preview-frame { transform: scale(0.55); } }
+        @media (max-width: 1200px) { iframe#preview-frame { transform: scale(0.45); } }
+
+        /* --- Header & Controls --- */
+        .editor-scroll { flex: 1; overflow-y: auto; padding: 0; }
+
+        .header-band {
+            background: var(--header-bg);
+            padding: 30px 20px 25px 20px;
+            text-align: center;
+            border-bottom: 2px solid var(--header-border);
+            position: relative;
+        }
+
+        .controls-left {
+            position: absolute;
+            top: 20px;
+            left: 20px;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            z-index: 500;
+        }
+
+        .search-container { position: relative; width: 220px; }
+        .search-container input {
+            width: 100%; background: rgba(255, 255, 255, 0.1); border: 1px solid rgba(255, 255, 255, 0.4);
+            color: var(--header-text); padding: 8px 12px 8px 30px; font-size: 12px; border-radius: 6px; box-sizing: border-box; font-weight: bold;
+        }
+        .search-container input::placeholder { color: rgba(255,255,255,0.7); font-weight: normal; }
+        .search-container input:focus { border-color: #ffffff; outline: none; background: rgba(255,255,255,0.2); }
+        .search-icon { position: absolute; left: 10px; top: 8px; font-size: 12px; opacity: 0.9; }
+
+        /* Scrollable Search Dropdown */
+        .search-results {
+            display: none; position: absolute; top: 100%; left: 0; width: 100%;
+            background: var(--bg-widget); border: 1px solid var(--border-color); border-radius: 6px;
+            margin-top: 5px; max-height: 250px; overflow-y: auto; box-shadow: 0 8px 20px rgba(0,0,0,0.6); z-index: 501;
+        }
+        .search-results.active { display: block; }
+        
+        .search-results::-webkit-scrollbar { width: 8px; }
+        .search-results::-webkit-scrollbar-track { background: var(--bg-input); border-radius: 0 6px 6px 0; }
+        .search-results::-webkit-scrollbar-thumb { background: var(--primary); border-radius: 4px; }
+        
+        .search-item { padding: 10px 12px; font-size: 12px; color: var(--text-main); cursor: pointer; border-bottom: 1px solid var(--border-color); text-align: left;}
+        .search-item:last-child { border-bottom: none; }
+        .search-item:hover { background: var(--card-bg); color: var(--primary); font-weight: bold;}
+
+        .atlas-btn {
+            background: linear-gradient(90deg, #1b365d, #2a508a);
+            color: white; border: 1px solid rgba(255,255,255,0.3); padding: 8px 12px; border-radius: 6px;
+            font-size: 12px; font-weight: bold; cursor: pointer; display: flex; align-items: center; gap: 5px; box-shadow: 0 2px 5px rgba(0,0,0,0.2);
+        }
+        .atlas-btn:hover { transform: translateY(-1px); box-shadow: 0 4px 8px rgba(0,0,0,0.3); border-color: white;}
+        :root[data-theme="light"] .atlas-btn { background: linear-gradient(90deg, #38b6b1, #2fa19c); }
+
+        .controls-top { position: absolute; top: 20px; right: 20px; display: flex; gap: 10px; z-index: 100; }
+        .action-btn {
+            background: var(--btn-bg); color: var(--btn-text); border: 1px solid var(--border-color);
+            padding: 8px 12px; border-radius: 6px; font-weight: bold; font-size: 12px; cursor: pointer; transition: all 0.2s;
+        }
+        .action-btn:hover { background: var(--btn-hover); color: white; }
+
+        .header-band h1 { margin: 0 0 5px 0; font-size: 32px; letter-spacing: 2px; color: var(--header-text); }
+        .brand-sub { font-size: 12px; text-transform: uppercase; letter-spacing: 3px; color: var(--header-text); margin-bottom: 20px; font-weight: bold; opacity: 0.9; }
+
+        .header-band input[type="text"].main-input, .header-band select {
+            background: rgba(255, 255, 255, 0.1); border: 1px dashed rgba(255,255,255,0.4);
+            color: var(--header-text); padding: 10px 15px; font-size: 14px; text-align: center; border-radius: 6px; width: 60%; max-width: 400px; margin-bottom: 10px; font-weight: bold;
+        }
+        .header-band input[type="text"].main-input::placeholder { color: rgba(255,255,255,0.6); font-weight: normal;}
+        .header-band select { cursor: pointer; border: 1px solid rgba(255,255,255,0.5); }
+        .header-band select option { background: var(--bg-widget); color: var(--text-main); font-weight: normal;}
+
+        /* --- Atlas Modal (Pop-Up) --- */
+        .atlas-overlay {
+            display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(0,0,0,0.6); backdrop-filter: blur(4px); z-index: 1999; opacity: 0; transition: opacity 0.3s;
+        }
+        .atlas-overlay.show { display: block; opacity: 1; }
+
+        .atlas-modal {
+            display: none; position: fixed; top: 50%; left: 50%; transform: translate(-50%, -45%);
+            width: 90%; max-width: 700px; background: var(--atlas-bg); border-radius: 12px; border: 1px solid var(--border-color);
+            box-shadow: 0 20px 50px rgba(0,0,0,0.5); z-index: 2000; opacity: 0; transition: all 0.3s cubic-bezier(0.25, 0.8, 0.25, 1);
+            overflow: hidden;
+        }
+        .atlas-modal.show { display: block; opacity: 1; transform: translate(-50%, -50%); }
+
+        .atlas-header { background: var(--header-bg); padding: 20px; display: flex; justify-content: space-between; align-items: center; border-bottom: 2px solid var(--primary); }
+        .atlas-header h2 { margin: 0; color: white; font-size: 20px; font-weight: bold; letter-spacing: 1px;}
+        .close-modal { background: none; border: none; font-size: 28px; color: white; cursor: pointer; line-height: 1; opacity: 0.8;}
+        .close-modal:hover { opacity: 1; color: var(--danger); }
+
+        .atlas-body { padding: 25px; }
+        .atlas-region-select { width: 100%; padding: 12px; font-size: 15px; border-radius: 6px; border: 1px solid var(--border-color); background: var(--bg-input); color: var(--text-main); margin-bottom: 20px; font-weight: bold; }
+        
+        .atlas-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 15px; }
+        .atlas-card { background: var(--card-bg); padding: 15px; border-radius: 8px; border: 1px solid var(--border-color); }
+        .atlas-card h4 { margin: 0 0 10px 0; color: var(--primary); font-size: 12px; text-transform: uppercase; letter-spacing: 1px; }
+        .atlas-val { font-size: 16px; font-weight: bold; color: var(--text-main); margin-bottom: 5px; }
+        .atlas-sub { font-size: 12px; color: var(--text-muted); line-height: 1.4; }
+        
+        .atlas-advice { margin-top: 15px; background: rgba(56, 182, 177, 0.1); border-left: 4px solid var(--primary); padding: 15px; border-radius: 0 8px 8px 0; }
+        .atlas-advice h4 { margin: 0 0 5px 0; color: var(--text-main); font-size: 14px;}
+        .atlas-advice p { margin: 0; font-size: 13px; color: var(--text-muted); line-height: 1.5;}
+
+        /* --- Templates & Forms --- */
+        .template-selector-container { padding: 20px; background: var(--card-bg); border-bottom: 1px solid var(--border-color); }
+        .template-title { font-size: 12px; font-weight: bold; color: var(--primary); letter-spacing: 1px; margin-bottom: 15px; text-align: center; text-transform: uppercase;}
+        .template-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; }
+        .theme-option { cursor: pointer; position: relative; }
+        .theme-option input[type="radio"] { position: absolute; opacity: 0; cursor: pointer; }
+        
+        .theme-card { background: var(--bg-input); border: 2px solid var(--border-color); border-radius: 8px; padding: 12px; text-align: center; transition: all 0.3s ease; height: 100%; box-sizing: border-box; }
+        .theme-card h4 { margin: 0 0 5px 0; color: var(--text-main); font-size: 13px; font-weight: bold; }
+        .theme-card p { margin: 0; font-size: 10.5px; color: var(--text-muted); line-height: 1.3; }
+        
+        .theme-option input[type="radio"]:checked ~ .theme-card { border-color: var(--primary); background: var(--sidebar-bg); }
+        .theme-option input[type="radio"]:checked ~ .theme-card h4 { color: var(--primary); }
+
+        #photo-upload-container { display: none; margin-top: 15px; padding-top: 15px; border-top: 1px dashed var(--border-color); text-align: center; }
+        
+        .main-layout { display: grid; grid-template-columns: 260px 1fr; }
+        .sidebar { background-color: var(--sidebar-bg); padding: 25px 20px; border-right: 1px solid var(--border-color); }
+        .content-area { padding: 25px; }
+
+        .section-title { font-size: 12px; font-weight: bold; color: var(--primary); letter-spacing: 1px; margin-top: 25px; margin-bottom: 12px; text-transform: uppercase; border-bottom: 1px solid var(--border-color); padding-bottom: 5px; }
+        .sidebar .section-title:first-of-type, .content-area .section-title:first-of-type { margin-top: 0; }
+        
+        .form-group { margin-bottom: 15px; }
+        .form-group label { display: block; font-size: 11px; font-weight: 600; margin-bottom: 6px; color: var(--text-muted); }
+        .hint-text { font-size: 10px; color: var(--text-muted); margin-top: -4px; margin-bottom: 6px; display: block; font-style: italic; }
+
+        input[type="text"]:not(.header-band input), input[type="file"], textarea { width: 100%; box-sizing: border-box; border: 1px solid var(--border-color); border-radius: 6px; padding: 10px; font-size: 13px; color: var(--text-main); background: var(--bg-input); }
+        input[type="text"]:focus, textarea:focus { border-color: var(--primary); outline: none; }
+        textarea { resize: vertical; min-height: 70px; }
+
+        .job-block, .highlight-block { background: var(--card-bg); border: 1px solid var(--border-color); border-radius: 8px; padding: 15px; margin-bottom: 15px; }
+        .job-row { display: flex; gap: 10px; margin-bottom: 10px; }
+        
+        .remove-btn { background: transparent; color: var(--danger); border: 1px solid var(--danger); padding: 4px 8px; font-size: 10px; border-radius: 4px; cursor: pointer; float: right; margin-top: -5px; }
+        .remove-btn:hover { background: var(--danger); color: white; }
+        
+        .footer-actions { background-color: var(--header-bg); padding: 20px; text-align: center; border-top: 1px solid var(--border-color); }
+        .btn-download { background-color: var(--dl-btn-bg); color: var(--dl-btn-text); border: none; padding: 12px 28px; font-size: 15px; font-weight: bold; border-radius: 8px; cursor: pointer; transition: all 0.2s; box-shadow: 0 4px 10px rgba(0,0,0,0.3);}
+        .btn-download:hover { background-color: var(--dl-btn-hover); color: var(--bg-page); transform: translateY(-2px);}
+
+        /* --- Responsive layout for tablets & phones --- */
+        @media (max-width: 900px) {
+            body { padding: 0; height: auto; overflow: auto; display: block; }
+            .app-container { height: auto; display: block; }
+            .editor-pane { max-width: 100%; border-radius: 0; height: auto; }
+            .main-layout { grid-template-columns: 1fr; }
+            .sidebar { border-right: none; border-bottom: 1px solid var(--border-color); }
+            .header-band { padding: 20px 15px; }
+            .controls-left, .controls-top { position: static; margin-bottom: 10px; align-items: center; }
+            .controls-top { justify-content: center; }
+            .search-container { width: 100%; max-width: 280px; margin: 0 auto; }
+            .template-grid { grid-template-columns: repeat(2, 1fr); }
+            .preview-pane.open { position: fixed; inset: 0; z-index: 3000; border-radius: 0; }
+            iframe#preview-frame { transform: scale(0.4); }
+        }
+        @media (max-width: 480px) {
+            .template-grid { grid-template-columns: 1fr; }
+            .header-band h1 { font-size: 24px; }
+            iframe#preview-frame { transform: scale(0.3); }
+        }
+    </style>
+</head>
+<body>
+
+<div class="app-container">
+    
+    <main class="editor-pane" id="editor-form">
+        <header class="header-band">
+            
+            <div class="controls-left">
+                <div class="search-container">
+                    <span class="search-icon" aria-hidden="true">🔍</span>
+                    <input type="text" id="skillSearch" placeholder="Search & Add Skills..." autocomplete="off" aria-label="Search and add skills">
+                    <div class="search-results" id="skillResults"></div>
+                </div>
+                <button id="btn-open-atlas" class="atlas-btn" aria-label="Explore local job market data">
+                    <span style="font-size:16px;" aria-hidden="true">🗺️</span> Explore Local Job Market
+                </button>
+            </div>
+
+            <div class="controls-top">
+                <button id="btn-toggle-theme" class="action-btn" aria-label="Toggle light and dark theme">🌓 Toggle Theme</button>
+                <button id="btn-toggle-preview" class="action-btn" aria-label="Show live document preview">👁️ View Document</button>
+            </div>
+            
+            <h1>RESUMEX</h1>
+            <div class="brand-sub">Professional Resume Generator</div>
+            
+            <select id="industry-preset">
+                <option value="">-- Select Industry for Auto-Fill Template --</option>
+                <option value="master">General / Master Template</option>
+                <option value="agriculture">Agriculture, Forestry and Fishing</option>
+                <option value="mining">Mining</option>
+                <option value="manufacturing">Manufacturing</option>
+                <option value="utilities">Electricity, Gas, Water and Waste Services</option>
+                <option value="construction">Construction</option>
+                <option value="retail">Wholesale / Retail Trade</option>
+                <option value="hospitality">Accommodation and Food Services</option>
+                <option value="logistics">Transport, Postal and Warehousing</option>
+                <option value="media_telecom">Information Media and Telecommunications</option>
+                <option value="finance">Financial and Insurance Services</option>
+                <option value="real_estate">Rental, Hiring and Real Estate Services</option>
+                <option value="professional_services">Professional, Scientific and Technical Services</option>
+                <option value="admin">Administrative and Support Services</option>
+                <option value="public_admin">Public Administration and Safety</option>
+                <option value="education">Education and Training</option>
+                <option value="healthcare">Health Care and Social Assistance</option>
+                <option value="arts_recreation">Arts and Recreation Services</option>
+                <option value="other">Other Services</option>
+            </select>
+            <br>
+            <input type="text" id="fullName" class="main-input" placeholder="ENTER FULL NAME">
+            <br>
+            <input type="text" id="tagline" class="main-input" placeholder="PROFESSIONAL TAGLINE / INDUSTRY EXPERTISE">
+        </header>
+
+        <section class="template-selector-container">
+            <div class="template-title">Step 1: Choose Resume Format</div>
+            <div class="template-grid">
+                <label class="theme-option">
+                    <input type="radio" name="resumeTheme" value="experience" checked>
+                    <div class="theme-card">
+                        <h4>Experience</h4>
+                        <p>Classic Timeline layout. Best for standard, continuous work history.</p>
+                    </div>
+                </label>
+                <label class="theme-option">
+                    <input type="radio" name="resumeTheme" value="skills">
+                    <div class="theme-card">
+                        <h4>Skills-Based</h4>
+                        <p>Focuses on core abilities. Perfect for bridging gaps in employment.</p>
+                    </div>
+                </label>
+                <label class="theme-option">
+                    <input type="radio" name="resumeTheme" value="designer">
+                    <div class="theme-card">
+                        <h4>Designer</h4>
+                        <p>High visual impact. Perfect for client-facing or creative roles.</p>
+                    </div>
+                </label>
+                <label class="theme-option">
+                    <input type="radio" name="resumeTheme" value="ats">
+                    <div class="theme-card">
+                        <h4>ATS Optimized</h4>
+                        <p>100% Scanner Compliant. Bypasses robotic tracking filters.</p>
+                    </div>
+                </label>
+            </div>
+            
+            <div id="photo-upload-container">
+                <label style="color: var(--primary); font-size: 12px; font-weight:bold;">Upload Profile Picture (Designer Theme Only)</label>
+                <input type="file" id="profileImage" accept="image/png, image/jpeg" style="width: 50%; margin: 10px auto; display: block; padding: 5px;">
+            </div>
+        </section>
+
+        <div class="editor-scroll">
+            <div class="main-layout">
+                <aside class="sidebar">
+                    <div class="section-title">Contact</div>
+                    <div class="form-group"><label for="phone">Phone</label><input type="text" id="phone" placeholder="e.g., 0400 000 000"></div>
+                    <div class="form-group"><label for="email">Email</label><input type="text" id="email" placeholder="e.g., jane.smith@example.com"></div>
+                    <div class="form-group"><label for="location">Location</label><input type="text" id="location" placeholder="e.g., Moe VIC 3825"></div>
+                    <div class="form-group"><label for="linkedin">LinkedIn (Optional)</label><input type="text" id="linkedin" placeholder="e.g., linkedin.com/in/janesmith"></div>
+
+                    <div class="section-title">Core Skills</div>
+                    <div class="form-group">
+                        <label for="skills">Skills</label>
+                        <span class="hint-text">Tip: Use the search bar at the top to add skills!</span>
+                        <textarea id="skills" placeholder="Customer Service&#10;Time Management"></textarea>
+                    </div>
+
+                    <div class="section-title">Qualifications</div>
+                    <div class="form-group">
+                        <label for="qualifications">Qualifications</label>
+                        <textarea id="qualifications" placeholder="License to Operate Forklift (LF)&#10;First Aid & CPR"></textarea>
+                    </div>
+                </aside>
+
+                <section class="content-area">
+                    <div class="section-title">Professional Profile</div>
+                    <div class="form-group">
+                        <textarea id="profileSummary" style="min-height: 90px;" placeholder="Write a short, powerful summary detailing your core career background..."></textarea>
+                    </div>
+
+                    <div class="section-title">Career Highlights (STAR)</div>
+                    <div class="highlight-block">
+                        <div class="form-group"><label for="achieve-problem">Problem Solving & Initiative</label><textarea class="achievement" id="achieve-problem" style="min-height:40px;"></textarea></div>
+                        <div class="form-group"><label for="achieve-team">Teamwork & Interpersonal</label><textarea class="achievement" id="achieve-team" style="min-height:40px;"></textarea></div>
+                        <div class="form-group"><label for="achieve-customer">Customer Service & Adaptability</label><textarea class="achievement" id="achieve-customer" style="min-height:40px;"></textarea></div>
+                    </div>
+
+                    <div class="section-title">Employment Experience</div>
+                    <div id="experience-container">
+                        <div class="job-block">
+                            <div class="job-row">
+                                <input type="text" class="jobTitle" placeholder="Job Title" style="font-weight:bold; flex: 2;">
+                                <input type="text" class="jobDate" placeholder="Dates (e.g., 2022 - Present)" style="flex: 1;">
+                            </div>
+                            <div class="form-group"><input type="text" class="jobCompany" placeholder="Company Name / Organisation"></div>
+                            <div class="form-group"><label>Key Responsibilities (One per line)</label><textarea class="jobResp" style="min-height:70px;"></textarea></div>
+                        </div>
+                    </div>
+                    <button id="btn-add-job" class="action-btn">+ Add Another Role</button>
+
+                    <div class="section-title" style="margin-top: 25px;">Professional Referees</div>
+                    <div class="form-group"><label for="referees">Referees</label><textarea id="referees" style="min-height: 60px;" placeholder="Jane Smith - Manager (0400 111 222)"></textarea></div>
+                </section>
+            </div>
+        </div>
+
+        <footer class="footer-actions">
+            <button id="btn-download" class="btn-download">⬇️ Download Finished Document (.doc)</button>
+        </footer>
+    </main>
+
+    <aside class="preview-pane" id="previewPane">
+        <header class="preview-header">
+            <h3 class="preview-title">Live Document Preview</h3>
+            <button id="btn-close-preview" class="action-btn" style="margin:0;">Close X</button>
+        </header>
+        <div class="preview-frame-container">
+            <iframe id="preview-frame"></iframe>
+        </div>
+    </aside>
+</div>
+
+<div class="atlas-overlay" id="atlasOverlay"></div>
+<div class="atlas-modal" id="atlasModal">
+    <div class="atlas-header">
+        <h2>🗺️ Jobs & Skills Atlas</h2>
+        <button id="btn-close-atlas" class="close-modal">&times;</button>
+    </div>
+    <div class="atlas-body">
+        <label style="display:block; font-size: 12px; color: var(--text-muted); margin-bottom: 8px; font-weight: bold; text-transform: uppercase;">Select Your Region:</label>
+        <select class="atlas-region-select" id="atlasRegionSelect">
+            <option value="latrobe">Latrobe - Gippsland (VIC)</option>
+            <option value="melb-inner">Melbourne - Inner (VIC)</option>
+            <option value="melb-west">Melbourne - West (VIC)</option>
+            <option value="syd-city">Sydney - City and Inner South (NSW)</option>
+            <option value="brisbane">Brisbane - Core (QLD)</option>
+            <option value="regional-qld">Regional QLD / Mining Sectors</option>
+            <option value="perth">Perth - Greater Region (WA)</option>
+        </select>
+
+        <div class="atlas-grid">
+            <div class="atlas-card">
+                <h4>Top Growth Industries</h4>
+                <div class="atlas-val" id="atlas-ind1">Health Care & Social Assistance</div>
+                <div class="atlas-sub" id="atlas-ind2">Construction, Agriculture</div>
+            </div>
+            <div class="atlas-card">
+                <h4>Market Condition</h4>
+                <div class="atlas-val" id="atlas-market">Transitioning Economy</div>
+                <div class="atlas-sub" id="atlas-market-sub">High demand for specific trades and services.</div>
+            </div>
+            <div class="atlas-card">
+                <h4>Key Shortage Occupations</h4>
+                <div class="atlas-sub" id="atlas-shortage" style="font-size: 13px; color: var(--text-main); font-weight: bold;">Registered Nurses, Electricians, Motor Mechanics, Aged Care Workers.</div>
+            </div>
+            <div class="atlas-card">
+                <h4>Data Source</h4>
+                <div class="atlas-sub">Indicative summary compiled from ABS Labour Force Surveys & National Skills Commission data. Figures are periodically updated, not real-time — check the official Atlas for current numbers.</div>
+                <a href="https://www.jobsandskills.gov.au/jobs-and-skills-atlas" target="_blank" style="color: var(--primary); font-size: 12px; text-decoration: none; display: inline-block; margin-top: 5px; font-weight:bold;">View Official Atlas ↗</a>
+            </div>
+        </div>
+
+        <div class="atlas-advice">
+            <h4>Resume Strategy for this Region:</h4>
+            <p id="atlas-strategy">Highlight hands-on reliability, technical trades, and WHS compliance. If transitioning from power generation/heavy industry into new trades, use the <strong>Skills-Based</strong> template to emphasize adaptable core competencies.</p>
+        </div>
+    </div>
+</div>
+
+
+<script>
+// --- GLOBAL DATA & SKILLS DICTIONARY ---
+let uploadedImageBase64 = null;
+let isPreviewOpen = false;
+
+const masterSkillsList = [
+    "Customer Service", "Time Management", "Problem Solving", "Team Collaboration", "Conflict Resolution",
+    "Adaptability", "Leadership", "Attention to Detail", "Communication", "Work Health & Safety (WHS)",
+    "Crop Management", "Animal Husbandry", "Tractor Operation", "Harvesting", "Irrigation",
+    "Heavy Machinery Operation", "Site Safety", "Excavation", "Risk Assessment", "Lean Manufacturing",
+    "Quality Control", "Assembly Line Operations", "CNC Machining", "Utility Maintenance", "Grid Management",
+    "Water Treatment", "Waste Disposal", "Carpentry", "Scaffolding", "Blueprint Reading", "Concrete Pouring",
+    "Point of Sale (POS)", "Visual Merchandising", "Inventory Control", "Front Desk Management", "Food Safety (HACCP)",
+    "Event Coordination", "Housekeeping", "Route Planning", "Forklift Operation (LF)", "Supply Chain Management",
+    "Digital Communication", "IT Troubleshooting", "Telecommunications Network Maintenance", "Bookkeeping", "Risk Analysis",
+    "Loan Processing", "Customer Privacy", "Property Management", "Lease Agreements", "Negotiation", "Sales Pitching",
+    "Data Analysis", "Project Management", "Laboratory Testing", "Research", "Office Management", "Data Entry",
+    "Appointment Scheduling", "Microsoft Office Suite", "Policy Implementation", "Emergency Response", "Public Safety",
+    "Lesson Planning", "Classroom Management", "Student Assessment", "Curriculum Development", "Patient Empathy",
+    "Medication Administration", "Triage", "Infection Control", "Event Planning", "Coaching", "Venue Management",
+    "Creative Direction"
+].sort();
+
+// Atlas Market Data Engine
+const atlasMarketData = {
+    "latrobe": {
+        ind1: "Health Care & Social Assistance", ind2: "Construction, Agriculture & Forestry",
+        market: "Transitioning Economy", marketSub: "Shifting from traditional power generation.",
+        shortage: "Registered Nurses, Electricians, Motor Mechanics, Aged Care Workers.",
+        strategy: "Highlight hands-on reliability, technical trades, and WHS compliance. If transitioning from power generation or heavy industry into new trades, use the <strong>Skills-Based</strong> template to emphasize adaptable core competencies."
+    },
+    "melb-inner": {
+        ind1: "Professional & Tech Services", ind2: "Financial Services, Hospitality",
+        market: "Highly Competitive", marketSub: "Strong demand for degree-qualified roles.",
+        shortage: "Software Engineers, Accountants, Hospitality Managers, Data Analysts.",
+        strategy: "Focus heavily on measurable achievements and professional branding. The <strong>Designer</strong> template works exceptionally well for client-facing or tech roles in the city."
+    },
+    "melb-west": {
+        ind1: "Transport, Postal & Warehousing", ind2: "Manufacturing, Retail Trade",
+        market: "Rapid Growth Area", marketSub: "High volume of logistics and supply chain hubs.",
+        shortage: "Truck Drivers, Forklift Operators, Supply Chain Managers, Retail Supervisors.",
+        strategy: "Employers here value speed, safety, and reliability. Use the <strong>Experience</strong> or <strong>ATS Optimized</strong> template to clearly list your licenses and machine operation history."
+    },
+    "syd-city": {
+        ind1: "Financial & Insurance Services", ind2: "Professional Services, Media",
+        market: "Corporate & Corporate-Tech", marketSub: "Largest financial hub in the country.",
+        shortage: "Financial Auditors, IT Security Specialists, Corporate Managers.",
+        strategy: "Strict corporate standards apply. Use the <strong>ATS Optimized</strong> template to ensure your resume passes through corporate scanning software flawlessly."
+    },
+    "brisbane": {
+        ind1: "Health Care & Social Assistance", ind2: "Construction, Education",
+        market: "Expanding Infrastructure", marketSub: "Pre-Olympics infrastructure boom.",
+        shortage: "Civil Engineers, Construction Managers, Secondary Teachers, Nurses.",
+        strategy: "Highlight project management and scale. If working in construction or health, use the <strong>Experience</strong> template to show a steady progression of responsibility."
+    },
+    "regional-qld": {
+        ind1: "Mining", ind2: "Agriculture, Heavy Transport",
+        market: "Resource Driven", marketSub: "Heavy reliance on fly-in, fly-out (FIFO).",
+        shortage: "Mining Engineers, Heavy Diesel Mechanics, Drill Operators, Plant Operators.",
+        strategy: "Safety is the number one priority. Put your WHS certifications and heavy machinery licenses at the very top using the <strong>Experience</strong> format."
+    },
+    "perth": {
+        ind1: "Mining & Resources", ind2: "Construction, Health Care",
+        market: "Resource Heavy", marketSub: "Strong wage growth in technical sectors.",
+        shortage: "Geologists, Metal Fitters, Electricians, Healthcare Professionals.",
+        strategy: "Similar to regional QLD, emphasize technical tickets and safety. The <strong>Experience</strong> template is best for showcasing a solid track record in heavy industry."
+    }
+};
+
+// 19 Industry Auto-Fill Templates
+const industryTemplates = {
+    master: { tagline: "Dedicated Professional", skills: "Time Management\nProblem Solving\nTeam Collaboration\nAdaptability", profile: "A highly motivated and adaptable professional with a strong commitment to achieving organizational goals. Proven ability to quickly learn new processes and work effectively within diverse teams.", achieve_problem: "Identified a bottleneck in daily operations and suggested a workflow change that saved the team 2 hours per week.", achieve_team: "Collaborated with team members to complete a challenging project ahead of the deadline.", achieve_customer: "Maintained a positive attitude and clear communication during periods of rapid change.", jobs: [{ title: "Professional Staff", company: "General Business Inc.", dates: "2020 - Present", resps: "Managed daily tasks efficiently to meet strict deadlines.\nCollaborated with cross-functional teams to achieve strategic goals." }] },
+    agriculture: { tagline: "Agriculture & Forestry Specialist", skills: "Crop Management\nAnimal Husbandry\nTractor & Heavy Machinery Operation\nIrrigation Systems\nWHS Compliance", profile: "Hardworking agriculture professional experienced in managing outdoor operations, maintaining heavy farming equipment, and ensuring crop and livestock health. Capable of performing physically demanding tasks in all weather conditions.", achieve_problem: "Repaired a broken irrigation line quickly during a critical dry spell, saving a major section of the crop.", achieve_team: "Worked closely with a seasonal harvesting team to clear 50 acres of produce 3 days ahead of schedule.", achieve_customer: "Adapted rapidly to sudden weather changes by shifting focus to indoor machinery maintenance.", jobs: [{ title: "Farm Hand / Operator", company: "Regional Agribusiness", dates: "2021 - Present", resps: "Operated and maintained tractors, harvesters, and irrigation equipment.\nEnsured strict compliance with all agricultural safety and environmental regulations." }] },
+    mining: { tagline: "Mining & Heavy Resources Operator", skills: "Heavy Machinery Operation\nSite Safety (WHS)\nExcavation & Haulage\nRisk Assessment\nFatigue Management", profile: "Safety-first mining professional with extensive experience operating heavy plant equipment and executing site operations. Accustomed to remote environments, long shifts, and maintaining absolute compliance with site safety protocols.", achieve_problem: "Identified an unsafe geological fault line during excavation and immediately halted operations, preventing a potential incident.", achieve_team: "Maintained clear, concise communication over radio networks to ensure seamless shift handovers.", achieve_customer: "Maintained high operational output while strictly adhering to site fatigue management policies.", jobs: [{ title: "Haul Truck Operator", company: "Global Mining Corp", dates: "2019 - Present", resps: "Operated heavy haulage vehicles safely across active mine sites.\nConducted comprehensive pre-start checks and reported maintenance issues immediately." }] },
+    manufacturing: { tagline: "Manufacturing & Production Specialist", skills: "Assembly Line Operations\nQuality Control\nLean Manufacturing\nMachine Operation & Maintenance\nWHS Compliance", profile: "Detail-oriented manufacturing professional focused on maximizing production efficiency and maintaining stringent quality standards. Experienced in operating machinery, identifying defects, and adhering to strict factory safety guidelines.", achieve_problem: "Identified a recurring machine calibration error, reducing product defect rates by 12%.", achieve_team: "Collaborated with the maintenance team to minimize assembly line downtime during shift changes.", achieve_customer: "Adapted quickly to a new product line rollout by learning new assembly procedures within two days.", jobs: [{ title: "Production Line Operator", company: "Advanced Manufacturing Ltd", dates: "2020 - Present", resps: "Operated automated and manual manufacturing equipment to meet daily quotas.\nPerformed rigorous quality control checks on finished products prior to packaging." }] },
+    utilities: { tagline: "Utilities & Infrastructure Technician", skills: "Utility Maintenance\nGrid / Network Management\nWater Treatment Protocols\nWaste Disposal Regulations\nEmergency Fault Response", profile: "Reliable utilities professional experienced in the maintenance and monitoring of essential services infrastructure. Dedicated to ensuring uninterrupted service delivery, public safety, and strict regulatory compliance.", achieve_problem: "Diagnosed a complex fault in a localized grid sector, restoring power to affected residents an hour earlier than estimated.", achieve_team: "Coordinated effectively with dispatch and field technicians during a major weather event to manage emergency repairs.", achieve_customer: "Communicated clearly and empathetically with community members experiencing service disruptions.", jobs: [{ title: "Field Maintenance Technician", company: "Regional Utility Services", dates: "2018 - Present", resps: "Conducted routine inspections and preventative maintenance on essential infrastructure.\nResponded to emergency service call-outs and executed safe repairs under pressure." }] },
+    construction: { tagline: "Dedicated Construction & Trades Professional", skills: "WHS Compliance & Safety Procedures\nHeavy Machinery Operation\nBlueprint Interpretation\nPhysical Endurance & Manual Handling\nSite Preparation & Cleanup", profile: "Reliable and safety-conscious construction professional with a strong track record of operating efficiently within high-risk environments. Adept at coordinating with multiple trades, adhering strictly to WHS regulations, and ensuring projects are delivered on time.", achieve_problem: "Identified a potential structural hazard during site preparation and immediately halted work, saving the company from a costly compliance breach.", achieve_team: "Collaborated seamlessly with electricians and plumbers to ensure the foundational framework was completed two days ahead of schedule.", achieve_customer: "Adapted quickly to sudden weather delays by reprioritizing indoor tasks, keeping the overall project timeline intact.", jobs: [{ title: "Construction Site Labourer", company: "BuildRight Contractors", dates: "2021 - Present", resps: "Maintained a clean, hazard-free site environment daily.\nAssisted certified tradespeople with formwork, pouring concrete, and material handling." }] },
+    retail: { tagline: "Customer-Focused Retail Specialist", skills: "Exceptional Customer Service\nPoint of Sale (POS) Systems\nVisual Merchandising\nInventory Management\nConflict Resolution", profile: "Engaging and highly motivated retail professional dedicated to delivering exceptional customer experiences. Proven ability to meet demanding sales targets, manage fast-paced retail floors, and resolve customer complaints with empathy and efficiency.", achieve_problem: "Reorganized the stockroom layout to improve inventory accessibility, reducing stock-take time by 15%.", achieve_team: "Stepped in to cover a managerial shift during an unexpected absence, successfully leading a team of 4 through a peak holiday rush.", achieve_customer: "Successfully de-escalated a situation with an irate customer regarding a return policy, resulting in the customer leaving satisfied.", jobs: [{ title: "Senior Retail Assistant", company: "National Retail Group", dates: "2020 - Present", resps: "Consistently exceeded monthly sales KPIs by an average of 10%.\nOperated POS systems securely and reconciled end-of-day till balances." }] },
+    hospitality: { tagline: "Dynamic Hospitality Professional", skills: "Food & Beverage Service\nHigh-Pressure Multitasking\nStrict Hygiene (HACCP)\nFront-of-House Operations\nReservation Management", profile: "Energetic hospitality specialist with a passion for delivering premium guest experiences. Thrives in high-pressure, fast-paced environments while maintaining strict health and safety standards. Excellent communicator bridging the gap between kitchen staff and patrons.", achieve_problem: "Noticed a recurring error in dietary requirement orders and implemented a new ticketing color-code system to prevent cross-contamination.", achieve_team: "Coordinated with back-of-house during a severe staffing shortage to ensure a fully booked service ran smoothly.", achieve_customer: "Managed a complex dietary request for a VIP guest, consulting directly with the chef to provide a flawless dining experience.", jobs: [{ title: "Food and Beverage Attendant", company: "The Grand Hotel & Dining", dates: "2022 - Present", resps: "Provided attentive, friendly service to up to 50 patrons per shift.\nMaintained impeccable cleanliness across all dining and bar areas." }] },
+    logistics: { tagline: "Efficient Logistics & Warehousing Expert", skills: "Inventory Dispatch & Receiving\nForklift & Pallet Jack Operation\nRoute Planning\nWHS Compliance\nRF Scanning Systems", profile: "Detail-oriented logistics and warehousing professional with a strong focus on safety and operational efficiency. Experienced in managing fast-paced dispatch schedules, operating heavy warehouse machinery, and maintaining accurate inventory records.", achieve_problem: "Identified a recurring discrepancy in incoming freight and established a double-check system that reduced missing stock reports to zero.", achieve_team: "Coordinated effectively with the delivery driving team to ensure all urgent overnight dispatches were loaded 30 minutes ahead of schedule.", achieve_customer: "Adapted rapidly to a major software outage by reverting to paper-based tracking, ensuring no deliveries were delayed.", jobs: [{ title: "Warehouse Operator", company: "Global Freight & Logistics", dates: "2021 - Present", resps: "Safely operated counter-balance forklifts to load and unload heavy freight vehicles.\nUtilized RF scanners to pick, pack, and manifest daily orders accurately." }] },
+    media_telecom: { tagline: "Media & Telecommunications Specialist", skills: "Digital Communication\nIT Troubleshooting\nNetwork Maintenance\nClient Communications\nProject Management", profile: "Tech-savvy media and telecommunications professional skilled in navigating complex digital landscapes. Experienced in diagnosing technical issues, managing media projects, and clearly communicating technical concepts to non-technical stakeholders.", achieve_problem: "Successfully diagnosed and resolved a severe network latency issue that was impacting client communications.", achieve_team: "Collaborated with the creative and technical teams to launch a new digital media campaign on a strict deadline.", achieve_customer: "Walked a frustrated non-technical client through a complex troubleshooting process, resulting in a successful resolution and positive feedback.", jobs: [{ title: "Telecommunications Support Tech", company: "Connect Media Corp", dates: "2021 - Present", resps: "Provided tier-1 technical support and network troubleshooting for enterprise clients.\nManaged and updated digital project workflows using agile methodologies." }] },
+    finance: { tagline: "Detail-Oriented Finance Professional", skills: "Bookkeeping & Data Entry\nRisk Analysis\nLoan Processing\nRegulatory Compliance\nCustomer Privacy Management", profile: "Meticulous financial services professional dedicated to accuracy, strict regulatory compliance, and client confidentiality. Experienced in managing sensitive financial data, auditing accounts, and providing clear financial communication.", achieve_problem: "Caught a significant calculation error in a client policy document before it was finalized, preventing a major compliance issue.", achieve_team: "Worked alongside the auditing team to streamline the end-of-month reporting process, saving the department 10 hours.", achieve_customer: "Built trust with a hesitant client by clearly and transparently explaining complex insurance policy terms.", jobs: [{ title: "Financial Services Officer", company: "Secure Finance Solutions", dates: "2019 - Present", resps: "Processed client financial applications and ensured absolute data accuracy.\nMaintained strict adherence to all financial regulations and privacy laws." }] },
+    real_estate: { tagline: "Real Estate & Property Management Specialist", skills: "Property Management\nLease Agreements\nNegotiation & Sales\nCustomer Relationship Management\nConflict Resolution", profile: "Driven real estate professional with a strong focus on client relations, negotiation, and property management. Skilled in balancing the needs of landlords and tenants while ensuring all legal and lease agreements are strictly adhered to.", achieve_problem: "Identified a maintenance oversight before a major property handover and organized an emergency repair to ensure the move-in went smoothly.", achieve_team: "Collaborated with contractors and tradespeople to manage a portfolio of over 100 rental properties.", achieve_customer: "Successfully negotiated a lease renewal with a difficult tenant by actively listening to their concerns and finding a middle ground.", jobs: [{ title: "Assistant Property Manager", company: "Prime Real Estate", dates: "2020 - Present", resps: "Conducted regular property inspections, generated reports, and managed maintenance requests.\nHandled lease signings, renewals, and resolved tenant disputes professionally." }] },
+    professional_services: { tagline: "Scientific & Technical Services Consultant", skills: "Data Analysis\nProject Management\nLaboratory Testing / Research\nTechnical Writing\nCross-functional Collaboration", profile: "Analytical and solutions-oriented professional experienced in technical consulting and scientific research. Capable of leading complex projects, analyzing deep data sets, and delivering clear, actionable insights to stakeholders.", achieve_problem: "Pivoted a failing research methodology mid-project, redesigning the approach to successfully meet the client's objective.", achieve_team: "Led a cross-functional team of experts to deliver a comprehensive technical report two weeks ahead of schedule.", achieve_customer: "Advised a client against an unviable technical approach, providing a data-backed alternative that saved them capital.", jobs: [{ title: "Technical Consultant", company: "Innovate Scientific Services", dates: "2018 - Present", resps: "Conducted rigorous data analysis and compiled comprehensive technical reports for enterprise clients.\nManaged multi-phase consulting projects from initial briefing to final delivery." }] },
+    admin: { tagline: "Organised Administrative Support Specialist", skills: "Data Entry & Office Administration\nMicrosoft Office Suite\nCalendar & Schedule Management\nProfessional Communication\nConfidential Document Handling", profile: "Highly organized and proactive administrative professional adept at managing competing priorities in busy office environments. Skilled in streamlining processes, maintaining flawless data accuracy, and providing exceptional support to management teams.", achieve_problem: "Digitized a highly inefficient paper filing system, transitioning the office to a secure cloud-based server and saving 5 hours of administrative time per week.", achieve_team: "Supported a team of 15 staff members by managing all travel bookings, meeting schedules, and catering requirements effortlessly.", achieve_customer: "Handled sensitive and confidential client information with absolute discretion, ensuring compliance with privacy regulations.", jobs: [{ title: "Administrative Assistant", company: "Corporate Services Solutions", dates: "2020 - Present", resps: "Managed high-volume multi-line phone systems and directed inquiries appropriately.\nProcessed invoices, data entry, and generated weekly operational reports." }] },
+    public_admin: { tagline: "Public Administration & Safety Officer", skills: "Policy Implementation\nEmergency Response\nConflict Resolution\nPublic Safety Protocols\nRegulatory Compliance", profile: "Dedicated public service professional committed to community safety and the strict enforcement of policies. Experienced in high-pressure decision-making, de-escalating conflicts, and collaborating with government agencies.", achieve_problem: "Made a rapid, critical decision during an emergency incident to secure a perimeter, ensuring public safety until first responders arrived.", achieve_team: "Collaborated seamlessly with local emergency services during a community event to manage crowd control.", achieve_customer: "Successfully de-escalated a tense situation with a frustrated member of the public by maintaining a calm, authoritative, and empathetic demeanor.", jobs: [{ title: "Public Safety Officer", company: "State Administration Dept", dates: "2017 - Present", resps: "Enforced public safety policies and regulations across assigned community sectors.\nGenerated accurate incident reports and coordinated with emergency response units." }] },
+    education: { tagline: "Education & Training Facilitator", skills: "Lesson Planning\nClassroom Management\nStudent Assessment\nCurriculum Development\nActive Listening", profile: "Passionate education and training professional dedicated to fostering engaging learning environments. Skilled in adapting teaching methodologies on the fly, managing diverse classrooms, and motivating individuals to reach their potential.", achieve_problem: "Recognized a training module was failing to engage participants and completely redesigned the interactive elements overnight.", achieve_team: "Collaborated with fellow educators to develop a new, standardized assessment rubric for the department.", achieve_customer: "Successfully managed a difficult interaction with a frustrated parent by actively listening and creating a collaborative action plan.", jobs: [{ title: "Training Facilitator", company: "Regional Education Institute", dates: "2019 - Present", resps: "Delivered engaging training sessions and managed classroom dynamics for diverse groups.\nEvaluated student progress, provided constructive feedback, and maintained accurate academic records." }] },
+    healthcare: { tagline: "Compassionate Healthcare Support Specialist", skills: "Patient Empathy & Care\nStrict Confidentiality & Privacy\nManual Handling & Mobility Support\nInfection Control Protocols\nAccurate Record Keeping", profile: "Empathetic and resilient healthcare support worker dedicated to improving the quality of life for clients and patients. Highly trained in manual handling, infection control, and providing dignified care under challenging emotional and physical circumstances.", achieve_problem: "Identified a subtle change in a patient's baseline behavior and immediately alerted the nursing staff, leading to early intervention.", achieve_team: "Worked collaboratively with allied health professionals to implement a new mobility routine for an elderly client.", achieve_customer: "Provided calm, reassuring support to a highly distressed family member, actively listening and connecting them with the appropriate resources.", jobs: [{ title: "Personal Care Assistant (PCA)", company: "Community Care Solutions", dates: "2019 - Present", resps: "Assisted residents with daily living activities including bathing, dressing, and meals.\nAdministered medication prompts accurately and documented observations." }] },
+    arts_recreation: { tagline: "Arts & Recreation Coordinator", skills: "Event Planning\nCoaching / Instruction\nVenue Management\nCreative Direction\nCustomer Engagement", profile: "Creative and energetic professional experienced in organizing events, managing recreational venues, and delivering memorable experiences to patrons. Adept at working with tight budgets, tight deadlines, and diverse personalities.", achieve_problem: "Resolved a major technical failure right before a live event by rapidly coordinating a backup system with the technical crew.", achieve_team: "Collaborated with artists, volunteers, and technical staff to successfully deliver a community arts festival.", achieve_customer: "Went above and beyond to accommodate a patron with special accessibility needs, ensuring they had a flawless experience at the venue.", jobs: [{ title: "Events & Recreation Coordinator", company: "City Arts Centre", dates: "2021 - Present", resps: "Planned and executed community recreational programs and live events.\nManaged venue operations, ticket sales, and ensured exceptional patron experiences." }] },
+    other: { tagline: "Versatile Professional", skills: "Adaptability\nTime Management\nProblem Solving\nTeam Collaboration\nCustomer Focus", profile: "Highly versatile and dedicated professional with a broad skill set applicable to various industries. Proven ability to overcome unexpected challenges, provide excellent customer service, and integrate seamlessly into new teams.", achieve_problem: "Faced an unexpected logistical challenge at work and devised a quick workaround that prevented any delays.", achieve_team: "Successfully collaborated with a colleague whose work style was vastly different, resulting in a successful project outcome.", achieve_customer: "Resolved a complex complaint for a stakeholder by taking ownership of the issue and following it through to completion.", jobs: [{ title: "Service Professional", company: "Various Employers", dates: "2018 - Present", resps: "Consistently delivered high-quality results while adapting to rapidly changing work environments.\nCommunicated effectively with clients, management, and team members." }] }
+};
+
+// --- EVENT LISTENERS (Replaced Inline JS) ---
+document.getElementById('btn-toggle-theme').addEventListener('click', toggleAppTheme);
+document.getElementById('btn-toggle-preview').addEventListener('click', togglePreview);
+document.getElementById('btn-close-preview').addEventListener('click', togglePreview);
+document.getElementById('btn-open-atlas').addEventListener('click', openAtlas);
+document.getElementById('btn-close-atlas').addEventListener('click', closeAtlas);
+document.getElementById('atlasOverlay').addEventListener('click', closeAtlas);
+document.getElementById('btn-add-job').addEventListener('click', () => addJobBlock());
+document.getElementById('btn-download').addEventListener('click', downloadDocx);
+document.getElementById('atlasRegionSelect').addEventListener('change', updateAtlasDash);
+
+// Dropdown Search Skills Logic
+const searchInput = document.getElementById('skillSearch');
+const searchResults = document.getElementById('skillResults');
+
+function renderSkills(query) {
+    searchResults.innerHTML = '';
+    let filtered = masterSkillsList;
+    if (query) {
+        filtered = masterSkillsList.filter(s => s.toLowerCase().includes(query));
+    }
+    
+    if (filtered.length > 0) {
+        filtered.forEach(skill => {
+            const div = document.createElement('div');
+            div.className = 'search-item';
+            div.textContent = "+ " + skill;
+            div.onclick = function(e) {
+                e.stopPropagation(); 
+                const skillsArea = document.getElementById('skills');
+                if(skillsArea.value && skillsArea.value.trim() !== "") {
+                    skillsArea.value += '\n' + skill;
+                } else {
+                    skillsArea.value = skill;
+                }
+                searchInput.value = '';
+                searchResults.classList.remove('active');
+                triggerPreviewUpdate();
+            };
+            searchResults.appendChild(div);
+        });
+        searchResults.classList.add('active');
+    } else {
+        searchResults.classList.remove('active');
+    }
+}
+
+searchInput.addEventListener('focus', function() { renderSkills(this.value.toLowerCase()); });
+searchInput.addEventListener('input', function() { renderSkills(this.value.toLowerCase()); });
+
+document.addEventListener('click', function(e) {
+    if (!e.target.closest('.search-container')) {
+        searchResults.classList.remove('active');
+    }
+});
+
+// Capture all other changes for preview
+document.getElementById('editor-form').addEventListener('input', triggerPreviewUpdate);
+document.getElementById('editor-form').addEventListener('change', triggerPreviewUpdate);
+
+document.querySelectorAll('input[name="resumeTheme"]').forEach(radio => {
+    radio.addEventListener('change', (e) => {
+        const uploadContainer = document.getElementById('photo-upload-container');
+        uploadContainer.style.display = e.target.value === 'designer' ? 'block' : 'none';
+        triggerPreviewUpdate();
+    });
+});
+
+document.getElementById('profileImage').addEventListener('change', function(e) {
+    const file = e.target.files[0];
+    if (file) {
+        const reader = new FileReader();
+        reader.onload = function(event) {
+            uploadedImageBase64 = event.target.result;
+            triggerPreviewUpdate();
+        };
+        reader.readAsDataURL(file);
+    } else {
+        uploadedImageBase64 = null;
+        triggerPreviewUpdate();
+    }
+});
+
+document.getElementById('industry-preset').addEventListener('change', function(e) {
+    const ind = e.target.value;
+    if(!ind) return;
+    
+    if(confirm("Load the auto-fill template for this industry? This will overwrite your current inputs below.")) {
+        const data = industryTemplates[ind];
+        document.getElementById('tagline').value = data.tagline;
+        document.getElementById('skills').value = data.skills;
+        document.getElementById('profileSummary').value = data.profile;
+        document.getElementById('achieve-problem').value = data.achieve_problem;
+        document.getElementById('achieve-team').value = data.achieve_team;
+        document.getElementById('achieve-customer').value = data.achieve_customer;
+        
+        const container = document.getElementById('experience-container');
+        container.innerHTML = '';
+        data.jobs.forEach(job => addJobBlock(job.title, job.dates, job.company, job.resps));
+        triggerPreviewUpdate();
+    }
+    e.target.value = ""; 
+});
+
+// --- CORE FUNCTIONS ---
+function toggleAppTheme() {
+    const root = document.documentElement;
+    if (root.getAttribute('data-theme') === 'light') {
+        root.setAttribute('data-theme', 'dark');
+    } else {
+        root.setAttribute('data-theme', 'light');
+    }
+}
+
+function openAtlas() {
+    document.getElementById('atlasOverlay').classList.add('show');
+    document.getElementById('atlasModal').classList.add('show');
+    updateAtlasDash(); // Init with Latrobe
+}
+
+function closeAtlas() {
+    document.getElementById('atlasOverlay').classList.remove('show');
+    document.getElementById('atlasModal').classList.remove('show');
+}
+
+function updateAtlasDash() {
+    const region = document.getElementById('atlasRegionSelect').value;
+    const data = atlasMarketData[region];
+    
+    document.getElementById('atlas-ind1').innerText = data.ind1;
+    document.getElementById('atlas-ind2').innerText = data.ind2;
+    document.getElementById('atlas-market').innerText = data.market;
+    document.getElementById('atlas-market-sub').innerText = data.marketSub;
+    document.getElementById('atlas-shortage').innerText = data.shortage;
+    document.getElementById('atlas-strategy').innerHTML = data.strategy;
+}
+
+function togglePreview() {
+    const pane = document.getElementById('previewPane');
+    isPreviewOpen = !isPreviewOpen;
+    if(isPreviewOpen) {
+        pane.classList.add('open');
+        triggerPreviewUpdate();
+    } else {
+        pane.classList.remove('open');
+    }
+}
+
+function addJobBlock(title = "", dates = "", company = "", resps = "") {
+    const container = document.getElementById('experience-container');
+    const div = document.createElement('div');
+    div.className = 'job-block';
+    div.innerHTML = `
+        <button class="remove-btn">Remove</button>
+        <div class="job-row">
+            <input type="text" class="jobTitle" placeholder="Job Title" style="font-weight:bold; flex: 2;" value="${title}">
+            <input type="text" class="jobDate" placeholder="Dates (e.g., 2022 - Present)" style="flex: 1;" value="${dates}">
+        </div>
+        <div class="form-group">
+            <input type="text" class="jobCompany" placeholder="Company Name / Organisation" value="${company}">
+        </div>
+        <div class="form-group">
+            <label>Key Responsibilities (One per line)</label>
+            <textarea class="jobResp" style="min-height:70px;">${resps}</textarea>
+        </div>
+    `;
+    
+    // Attach listener via JS to avoid inline handlers
+    div.querySelector('.remove-btn').addEventListener('click', function() {
+        div.remove();
+        triggerPreviewUpdate();
+    });
+
+    container.appendChild(div);
+    triggerPreviewUpdate();
+}
+
+function triggerPreviewUpdate() {
+    if(!isPreviewOpen) return;
+    const html = buildDocumentHTML(false); // false means 'not for export'
+    document.getElementById('preview-frame').srcdoc = html;
+}
+
+function downloadDocx() {
+    const missing = [];
+    if (!document.getElementById('fullName').value.trim()) missing.push("your name");
+    if (!document.getElementById('phone').value.trim() && !document.getElementById('email').value.trim()) missing.push("a phone number or email");
+    if (!document.getElementById('profileSummary').value.trim()) missing.push("a professional profile summary");
+    if (document.querySelectorAll('.job-block').length === 0) missing.push("at least one role under Employment Experience");
+
+    if (missing.length > 0) {
+        const proceed = confirm(
+            "Your resume is missing " + missing.join(", ") + ".\n\n" +
+            "You can still download it, but recruiters will see placeholder text in these spots. Download anyway?"
+        );
+        if (!proceed) return;
+    }
+
+    const htmlContent = buildDocumentHTML(true); // true triggers the Word-safe export modifications
+    const fullName = document.getElementById('fullName').value || "Resume";
+    const blob = new Blob([htmlContent], { type: 'application/msword;charset=windows-1252' });
+    const link = document.createElement('a');
+    link.href = URL.createObjectURL(blob);
+    link.download = `${fullName.trim().replace(/\s+/g, '_')}_Resume.doc`;
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+}
+
+function escapeHtml(str) {
+    if (str === null || str === undefined) return "";
+    return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+}
+
+// --- DATA COLLECTION ---
+function getDocumentData() {
+    let jobs = [];
+    document.querySelectorAll('.job-block').forEach(block => {
+        jobs.push({
+            title: escapeHtml(block.querySelector('.jobTitle').value || "Job Title"),
+            date: escapeHtml(block.querySelector('.jobDate').value || "Dates"),
+            company: escapeHtml(block.querySelector('.jobCompany').value || "Company"),
+            resps: block.querySelector('.jobResp').value.split('\n').filter(i => i.trim()).map(escapeHtml)
+        });
+    });
+
+    return {
+        selectedTheme: document.querySelector('input[name="resumeTheme"]:checked').value,
+        fullName: escapeHtml(document.getElementById('fullName').value.toUpperCase() || "YOUR NAME"),
+        tagline: escapeHtml(document.getElementById('tagline').value || "Professional Title"),
+        phone: escapeHtml(document.getElementById('phone').value || "Phone Number"),
+        email: escapeHtml(document.getElementById('email').value || "Email Address"),
+        locationInfo: escapeHtml(document.getElementById('location').value || "Location"),
+        linkedin: escapeHtml(document.getElementById('linkedin').value || ""),
+        profileSummary: escapeHtml(document.getElementById('profileSummary').value || "Professional profile goes here."),
+        quals: document.getElementById('qualifications').value.split('\n').filter(i => i.trim()).map(escapeHtml),
+        skills: document.getElementById('skills').value.split('\n').filter(i => i.trim()).map(escapeHtml),
+        referees: document.getElementById('referees').value.split('\n').filter(i => i.trim()).map(escapeHtml),
+        hProblem: escapeHtml(document.getElementById('achieve-problem').value.trim()),
+        hTeam: escapeHtml(document.getElementById('achieve-team').value.trim()),
+        hCustomer: escapeHtml(document.getElementById('achieve-customer').value.trim()),
+        jobs: jobs
+    };
+}
+
+// --- MASTER HTML COMPILER ---
+function buildDocumentHTML(isExport) {
+    const data = getDocumentData();
+
+    switch(data.selectedTheme) {
+        case "experience": return buildExperienceTheme(data);
+        case "skills": return buildSkillsTheme(data);
+        case "designer": return buildDesignerTheme(data, isExport);
+        case "ats": return buildAtsTheme(data);
+        default: return buildExperienceTheme(data);
+    }
+}
+
+// --- INDIVIDUAL THEME TEMPLATES ---
+
+function buildExperienceTheme(data) {
+    let highlightsHtml = "";
+    if (data.hProblem || data.hTeam || data.hCustomer) {
+        highlightsHtml = `<div style="color: #000000; font-size: 13pt; font-family: 'Arial', sans-serif; font-weight: bold; border-bottom: 2px solid #000000; padding-bottom: 3pt; margin-bottom: 8pt; text-transform: uppercase;">Key Career Highlights</div><ul style="margin-top: 4pt; margin-bottom: 16pt;">`;
+        if(data.hProblem) highlightsHtml += `<li style="font-size: 10.5pt; margin-bottom: 6pt;"><b>Initiative:</b> ${data.hProblem}</li>`;
+        if(data.hTeam) highlightsHtml += `<li style="font-size: 10.5pt; margin-bottom: 6pt;"><b>Teamwork:</b> ${data.hTeam}</li>`;
+        if(data.hCustomer) highlightsHtml += `<li style="font-size: 10.5pt; margin-bottom: 6pt;"><b>Adaptability:</b> ${data.hCustomer}</li>`;
+        highlightsHtml += `</ul>`;
+    }
+
+    let jobsHtml = "";
+    data.jobs.forEach(job => {
+        jobsHtml += `
+            <p style="margin-bottom: 2pt;"><b><span style="font-size: 11.5pt; color: #000000;">${job.title}</span></b><br>
+            <span style="font-size: 10pt; color: #000000;"><b>${job.company}</b>  |  <i>${job.date}</i></span></p>
+            <ul style="margin-top: 4pt; margin-bottom: 14pt;">
+                ${job.resps.map(r => `<li style="font-size: 10pt; margin-bottom: 3pt;">${r}</li>`).join('')}
+            </ul>
+        `;
+    });
+
+    return `
+    <html xmlns:o='urn:schemas-microsoft-com:office:office' xmlns:w='urn:schemas-microsoft-com:office:word' xmlns='http://www.w3.org/TR/REC-html40'>
+    <head><meta http-equiv="Content-Type" content="text/html; charset=Windows-1252">
+    <style>@page { size: 8.5in 11in; margin: 0.5in; } body { font-family: 'Arial', sans-serif; color: #000000; font-size: 10.5pt; background: white; } p { margin: 0 0 6pt 0; } ul { margin: 0 0 8pt 14pt; padding: 0; } li { margin-bottom: 3pt; }</style>
+    </head>
+    <body>
+        <table width="100%" cellspacing="0" cellpadding="20" style="background-color: #000000; border-collapse: collapse; margin-bottom: 15pt;">
+            <tr><td align="center" style="background-color: #000000;">
+                <h1 style="color: #FFFFFF; font-size: 26pt; font-family: 'Arial', sans-serif; font-weight: bold; margin: 0 0 4pt 0;">${data.fullName}</h1>
+                <div style="color: #FFFFFF; font-size: 11pt; font-family: 'Arial', sans-serif; text-transform: uppercase; letter-spacing: 2pt;">${data.tagline}</div>
+            </td></tr>
+        </table>
+        <table width="100%" cellspacing="0" cellpadding="0" style="border-collapse: collapse; table-layout: fixed;">
+            <tr valign="top">
+                <td width="220" style="background-color: #f2f2f2; padding: 15pt; border-right: 1px solid #000000;">
+                    <div style="color: #000000; font-size: 11pt; font-family: 'Arial', sans-serif; font-weight: bold; border-bottom: 2px solid #000000; padding-bottom: 3pt; margin-bottom: 8pt; text-transform: uppercase;">Contact</div>
+                    <p style="font-size: 9.5pt; margin-bottom: 5pt;"><b>Phone:</b><br>${data.phone}</p>
+                    <p style="font-size: 9.5pt; margin-bottom: 5pt;"><b>Email:</b><br>${data.email}</p>
+                    <p style="font-size: 9.5pt; margin-bottom: ${data.linkedin ? '5pt' : '14pt'};"><b>Location:</b><br>${data.locationInfo}</p>
+                    ${data.linkedin ? `<p style="font-size: 9.5pt; margin-bottom: 14pt;"><b>Link:</b><br>${data.linkedin}</p>` : ''}
+                    
+                    <div style="color: #000000; font-size: 11pt; font-family: 'Arial', sans-serif; font-weight: bold; border-bottom: 2px solid #000000; padding-bottom: 3pt; margin-bottom: 8pt; text-transform: uppercase;">Core Skills</div>
+                    <ul style="margin-left: 11pt; margin-bottom: 14pt;">${data.skills.map(s => `<li style="font-size: 9.5pt; margin-bottom: 4pt;">${s}</li>`).join('')}</ul>
+                    
+                    <div style="color: #000000; font-size: 11pt; font-family: 'Arial', sans-serif; font-weight: bold; border-bottom: 2px solid #000000; padding-bottom: 3pt; margin-bottom: 8pt; text-transform: uppercase;">Qualifications</div>
+                    <ul style="margin-left: 11pt;">${data.quals.map(q => `<li style="font-size: 9.5pt; margin-bottom: 4pt;">${q}</li>`).join('')}</ul>
+                </td>
+                <td width="20">&nbsp;</td>
+                <td style="padding: 0pt;">
+                    <div style="color: #000000; font-size: 13pt; font-family: 'Arial', sans-serif; font-weight: bold; border-bottom: 2px solid #000000; padding-bottom: 3pt; margin-bottom: 8pt; text-transform: uppercase;">Professional Profile</div>
+                    <p style="font-size: 10.5pt; text-align: justify; margin-bottom: 16pt; line-height: 1.4;">${data.profileSummary}</p>
+                    ${highlightsHtml}
+                    <div style="color: #000000; font-size: 13pt; font-family: 'Arial', sans-serif; font-weight: bold; border-bottom: 2px solid #000000; padding-bottom: 3pt; margin-bottom: 12pt; text-transform: uppercase;">Employment Experience</div>
+                    ${jobsHtml}
+                    <div style="color: #000000; font-size: 13pt; font-family: 'Arial', sans-serif; font-weight: bold; border-bottom: 2px solid #000000; padding-bottom: 3pt; margin-bottom: 8pt; text-transform: uppercase;">Professional Referees</div>
+                    <p style="font-size: 10pt; line-height: 1.5; margin: 0;">${data.referees.map(ref => `• ${ref}<br>`).join('')}</p>
+                </td>
+            </tr>
+        </table>
+    </body>
+    </html>`;
+}
+
+function buildSkillsTheme(data) {
+    let skillsTableRows = "";
+    for(let i=0; i<data.skills.length; i+=3) {
+        skillsTableRows += `<tr>`;
+        skillsTableRows += `<td width="33%" style="padding-bottom: 6pt; font-size: 10pt;">• ${data.skills[i] || ''}</td>`;
+        skillsTableRows += `<td width="33%" style="padding-bottom: 6pt; font-size: 10pt;">${data.skills[i+1] ? '• ' + data.skills[i+1] : ''}</td>`;
+        skillsTableRows += `<td width="33%" style="padding-bottom: 6pt; font-size: 10pt;">${data.skills[i+2] ? '• ' + data.skills[i+2] : ''}</td>`;
+        skillsTableRows += `</tr>`;
+    }
+
+    let highlightsHtml = "";
+    if (data.hProblem) highlightsHtml += `<p style="font-size: 10.5pt; margin-bottom: 8pt;"><b>Initiative:</b> ${data.hProblem}</p>`;
+    if (data.hTeam) highlightsHtml += `<p style="font-size: 10.5pt; margin-bottom: 8pt;"><b>Teamwork:</b> ${data.hTeam}</p>`;
+    if (data.hCustomer) highlightsHtml += `<p style="font-size: 10.5pt; margin-bottom: 8pt;"><b>Adaptability:</b> ${data.hCustomer}</p>`;
+
+    let jobsCondensedHtml = "";
+    data.jobs.forEach(job => {
+        jobsCondensedHtml += `<p style="margin-bottom: 4pt; font-size: 10.5pt;"><b>${job.title}</b> | ${job.company} <span style="float:right;"><i>${job.date}</i></span></p>`;
+    });
+
+    return `
+    <html xmlns:o='urn:schemas-microsoft-com:office:office' xmlns:w='urn:schemas-microsoft-com:office:word' xmlns='http://www.w3.org/TR/REC-html40'>
+    <head><meta http-equiv="Content-Type" content="text/html; charset=Windows-1252">
+    <style>@page { size: 8.5in 11in; margin: 0.6in; } body { font-family: 'Arial', sans-serif; color: #000000; font-size: 10.5pt; background: white; } p { margin: 0 0 6pt 0; } </style>
+    </head>
+    <body>
+        <div style="text-align: center; margin-bottom: 20pt; border-bottom: 3px solid #000000; padding-bottom: 10pt;">
+            <h1 style="color: #000000; font-size: 28pt; font-family: 'Arial', sans-serif; font-weight: bold; margin: 0 0 4pt 0;">${data.fullName}</h1>
+            <div style="color: #000000; font-size: 12pt; font-family: 'Arial', sans-serif; font-weight: bold; margin-bottom: 8pt; text-transform: uppercase;">${data.tagline}</div>
+            <div style="font-size: 10pt;">${data.phone}  |  ${data.email}  |  ${data.locationInfo}</div>
+        </div>
+        
+        <div style="color: #000000; font-size: 14pt; font-family: 'Arial', sans-serif; font-weight: bold; border-bottom: 1px solid #000000; padding-bottom: 2pt; margin-bottom: 8pt;">PROFESSIONAL SUMMARY</div>
+        <p style="font-size: 11pt; text-align: justify; margin-bottom: 20pt;">${data.profileSummary}</p>
+        
+        <div style="color: #000000; font-size: 14pt; font-family: 'Arial', sans-serif; font-weight: bold; border-bottom: 1px solid #000000; padding-bottom: 2pt; margin-bottom: 8pt;">CORE COMPETENCIES</div>
+        <table width="100%" cellspacing="0" cellpadding="0" style="margin-bottom: 20pt;">${skillsTableRows}</table>
+        
+        <div style="color: #000000; font-size: 14pt; font-family: 'Arial', sans-serif; font-weight: bold; border-bottom: 1px solid #000000; padding-bottom: 2pt; margin-bottom: 8pt;">KEY CAREER ACHIEVEMENTS</div>
+        <div style="margin-bottom: 20pt; margin-left: 10pt;">${highlightsHtml}</div>
+        
+        <div style="color: #000000; font-size: 14pt; font-family: 'Arial', sans-serif; font-weight: bold; border-bottom: 1px solid #000000; padding-bottom: 2pt; margin-bottom: 8pt;">EMPLOYMENT HISTORY</div>
+        <div style="margin-bottom: 20pt;">${jobsCondensedHtml}</div>
+        
+        <table width="100%" cellspacing="0" cellpadding="0">
+            <tr valign="top">
+                <td width="50%">
+                    <div style="color: #000000; font-size: 14pt; font-family: 'Arial', sans-serif; font-weight: bold; border-bottom: 1px solid #000000; padding-bottom: 2pt; margin-bottom: 8pt;">QUALIFICATIONS</div>
+                    <ul style="margin-left: 15pt; padding:0;">${data.quals.map(q => `<li style="font-size: 10pt; margin-bottom: 4pt;">${q}</li>`).join('')}</ul>
+                </td>
+                <td width="50%">
+                    <div style="color: #000000; font-size: 14pt; font-family: 'Arial', sans-serif; font-weight: bold; border-bottom: 1px solid #000000; padding-bottom: 2pt; margin-bottom: 8pt;">REFEREES</div>
+                    <p style="font-size: 10pt;">${data.referees.map(ref => `• ${ref}<br>`).join('')}</p>
+                </td>
+            </tr>
+        </table>
+    </body>
+    </html>`;
+}
+
+function buildDesignerTheme(data, isExport) {
+    let imageGraphicHtml = "";
+    
+    // Modern Word blocks Base64 images for security reasons. 
+    // If generating for export, force the text initials instead.
+    if (uploadedImageBase64 && !isExport) {
+        imageGraphicHtml = `<img src="${uploadedImageBase64}" width="120" height="120" style="border: 3px solid white; border-radius: 60pt; width: 120px; height: 120px; object-fit: cover;">`;
+    } else {
+        let initArray = data.fullName.split(' ');
+        let initials = (initArray[0] ? initArray[0].charAt(0) : '') + (initArray[initArray.length-1] ? initArray[initArray.length-1].charAt(0) : '');
+        imageGraphicHtml = `<div style="display:inline-block; border: 3px solid white; border-radius: 60pt; width: 80pt; height: 80pt; line-height: 80pt; text-align: center; font-size: 36pt; font-weight: bold; color: white; font-family: 'Arial', sans-serif;">${initials}</div>`;
+    }
+
+    let highlightsHtml = "";
+    if (data.hProblem || data.hTeam || data.hCustomer) {
+        highlightsHtml = `<div style="background-color: #000000; color: white; padding: 4pt 8pt; font-size: 12pt; font-family: 'Arial', sans-serif; font-weight: bold; margin-bottom: 10pt; text-transform: uppercase; letter-spacing: 1pt;">Career Highlights</div><ul style="margin-top: 4pt; margin-bottom: 16pt;">`;
+        if(data.hProblem) highlightsHtml += `<li style="font-size: 10pt; margin-bottom: 6pt;"><b>Initiative:</b> ${data.hProblem}</li>`;
+        if(data.hTeam) highlightsHtml += `<li style="font-size: 10pt; margin-bottom: 6pt;"><b>Teamwork:</b> ${data.hTeam}</li>`;
+        if(data.hCustomer) highlightsHtml += `<li style="font-size: 10pt; margin-bottom: 6pt;"><b>Adaptability:</b> ${data.hCustomer}</li>`;
+        highlightsHtml += `</ul>`;
+    }
+
+    let jobsHtml = "";
+    data.jobs.forEach(job => {
+        jobsHtml += `
+            <table width="100%" cellspacing="0" cellpadding="0" style="margin-bottom: 6pt;">
+                <tr>
+                    <td align="left"><b><span style="font-size: 11.5pt; color: #000000; text-transform: uppercase;">${job.title}</span></b></td>
+                    <td align="right"><span style="font-size: 9.5pt; color: #000000; font-weight: bold;">${job.date}</span></td>
+                </tr>
+            </table>
+            <p style="font-size: 10pt; color: #000000; margin-bottom: 6pt; font-weight: bold;">${job.company}</p>
+            <ul style="margin-top: 0pt; margin-bottom: 16pt;">
+                ${job.resps.map(r => `<li style="font-size: 10pt; margin-bottom: 3pt;">${r}</li>`).join('')}
+            </ul>
+        `;
+    });
+
+    return `
+    <html xmlns:o='urn:schemas-microsoft-com:office:office' xmlns:w='urn:schemas-microsoft-com:office:word' xmlns='http://www.w3.org/TR/REC-html40'>
+    <head><meta http-equiv="Content-Type" content="text/html; charset=Windows-1252">
+    <style>@page { size: 8.5in 11in; margin: 0; } body { font-family: 'Arial', sans-serif; color: #000000; font-size: 10pt; background: white; margin:0; padding:0; } p { margin: 0 0 6pt 0; padding: 0; } ul { margin: 0 0 8pt 14pt; padding: 0; } li { margin-bottom: 3pt; }</style>
+    </head>
+    <body>
+        <table width="100%" height="100%" cellspacing="0" cellpadding="0" style="border-collapse: collapse; table-layout: fixed;">
+            <tr valign="top">
+                <td width="260" style="background-color: #000000; padding: 40pt 25pt;">
+                    <div style="text-align: center; margin-bottom: 30pt;">${imageGraphicHtml}</div>
+                    
+                    <div style="color: #ffffff; font-size: 12pt; font-family: 'Arial', sans-serif; font-weight: bold; border-bottom: 1px solid #ffffff; padding-bottom: 4pt; margin-bottom: 10pt; text-transform: uppercase;">Contact</div>
+                    <p style="font-size: 9.5pt; color: white; margin-bottom: 6pt;"><b>P:</b> ${data.phone}</p>
+                    <p style="font-size: 9.5pt; color: white; margin-bottom: 6pt;"><b>E:</b> ${data.email}</p>
+                    <p style="font-size: 9.5pt; color: white; margin-bottom: 6pt;"><b>L:</b> ${data.locationInfo}</p>
+                    ${data.linkedin ? `<p style="font-size: 9.5pt; color: white; margin-bottom: 20pt;"><b>In:</b> ${data.linkedin}</p>` : `<div style="margin-bottom: 20pt;"></div>`}
+                    
+                    <div style="color: #ffffff; font-size: 12pt; font-family: 'Arial', sans-serif; font-weight: bold; border-bottom: 1px solid #ffffff; padding-bottom: 4pt; margin-bottom: 10pt; text-transform: uppercase;">Expertise</div>
+                    <ul style="margin-left: 12pt; color: white; margin-bottom: 25pt;">${data.skills.map(s => `<li style="font-size: 10pt; color: white; margin-bottom: 4pt;">${s}</li>`).join('')}</ul>
+                    
+                    <div style="color: #ffffff; font-size: 12pt; font-family: 'Arial', sans-serif; font-weight: bold; border-bottom: 1px solid #ffffff; padding-bottom: 4pt; margin-bottom: 10pt; text-transform: uppercase;">Education</div>
+                    <ul style="margin-left: 12pt; color: white;">${data.quals.map(q => `<li style="font-size: 10pt; color: white; margin-bottom: 6pt;">${q}</li>`).join('')}</ul>
+                </td>
+                <td style="padding: 40pt 35pt; background-color: white;">
+                    <h1 style="color: #000000; font-size: 32pt; font-family: 'Arial', sans-serif; font-weight: bold; margin: 0 0 5pt 0; text-transform: uppercase;">${data.fullName}</h1>
+                    <div style="color: #000000; font-size: 13pt; font-family: 'Arial', sans-serif; font-weight: bold; text-transform: uppercase; margin-bottom: 25pt;">${data.tagline}</div>
+                    
+                    <div style="background-color: #000000; color: white; padding: 4pt 8pt; font-size: 12pt; font-family: 'Arial', sans-serif; font-weight: bold; margin-bottom: 10pt; text-transform: uppercase; letter-spacing: 1pt;">Profile</div>
+                    <p style="font-size: 11pt; text-align: justify; margin-bottom: 25pt; color: #000000;">${data.profileSummary}</p>
+                    
+                    ${highlightsHtml}
+                    
+                    <div style="background-color: #000000; color: white; padding: 4pt 8pt; font-size: 12pt; font-family: 'Arial', sans-serif; font-weight: bold; margin-bottom: 15pt; text-transform: uppercase; letter-spacing: 1pt;">Experience</div>
+                    ${jobsHtml}
+                    
+                    <div style="background-color: #000000; color: white; padding: 4pt 8pt; font-size: 12pt; font-family: 'Arial', sans-serif; font-weight: bold; margin-bottom: 10pt; text-transform: uppercase; letter-spacing: 1pt;">Referees</div>
+                    <p style="font-size: 10pt; margin: 0; color: #000000;">${data.referees.map(ref => `• ${ref}<br>`).join('')}</p>
+                </td>
+            </tr>
+        </table>
+    </body>
+    </html>`;
+}
+
+function buildAtsTheme(data) {
+    let highlightsHtml = "";
+    if (data.hProblem || data.hTeam || data.hCustomer) {
+        highlightsHtml = `<h2 style="font-size: 14pt; border-bottom: 1pt solid #000000; margin: 16pt 0 8pt 0; text-transform: uppercase; font-weight: bold;">Key Career Highlights</h2><ul style="margin: 0 0 12pt 20pt; padding: 0;">`;
+        if(data.hProblem) highlightsHtml += `<li style="margin-bottom: 4pt;"><b>Initiative:</b> ${data.hProblem}</li>`;
+        if(data.hTeam) highlightsHtml += `<li style="margin-bottom: 4pt;"><b>Teamwork:</b> ${data.hTeam}</li>`;
+        if(data.hCustomer) highlightsHtml += `<li style="margin-bottom: 4pt;"><b>Adaptability:</b> ${data.hCustomer}</li>`;
+        highlightsHtml += `</ul>`;
+    }
+
+    let jobsHtml = "";
+    data.jobs.forEach(job => {
+        jobsHtml += `
+            <p style="margin: 0 0 4pt 0;"><b>${job.title}</b>, ${job.company} | <i>${job.date}</i></p>
+            <ul style="margin: 0 0 12pt 20pt; padding: 0;">
+                ${job.resps.map(r => `<li style="margin-bottom: 4pt;">${r}</li>`).join('')}
+            </ul>
+        `;
+    });
+
+    return `
+    <html xmlns:o='urn:schemas-microsoft-com:office:office' xmlns:w='urn:schemas-microsoft-com:office:word' xmlns='http://www.w3.org/TR/REC-html40'>
+    <head><meta http-equiv="Content-Type" content="text/html; charset=Windows-1252">
+    <style>@page { size: 8.5in 11in; margin: 1in; } body { font-family: 'Arial', sans-serif; color: #000000; font-size: 11pt; line-height: 1.3; } h1 { font-size: 24pt; margin: 0 0 10pt 0; text-align: center; text-transform: uppercase; font-weight: bold; } h2 { font-size: 14pt; border-bottom: 1pt solid #000000; margin: 16pt 0 8pt 0; text-transform: uppercase; font-weight: bold; } p { margin: 0 0 8pt 0; } ul { margin: 0 0 12pt 20pt; } li { margin-bottom: 4pt; }</style>
+    </head>
+    <body>
+        <h1>${data.fullName}</h1>
+        <p style="text-align: center;">${data.phone} | ${data.email} | ${data.locationInfo}${data.linkedin ? ' | ' + data.linkedin : ''}</p>
+        <h2>Professional Summary</h2>
+        <p>${data.profileSummary}</p>
+        <h2>Skills</h2>
+        <ul style="margin: 0 0 12pt 20pt; padding: 0;">${data.skills.map(s => `<li style="margin-bottom: 4pt;">${s}</li>`).join('')}</ul>
+        ${highlightsHtml}
+        <h2>Work Experience</h2>
+        ${jobsHtml}
+        <h2>Education</h2>
+        <ul style="margin: 0 0 12pt 20pt; padding: 0;">${data.quals.map(q => `<li style="margin-bottom: 4pt;">${q}</li>`).join('')}</ul>
+    </body>
+    </html>`;
+}
+
+setTimeout(triggerPreviewUpdate, 500);
+
+</script>
+
+</body>
+</html>
