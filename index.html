@@ -281,7 +281,7 @@
         .remove-btn:hover { background: var(--danger); color: white; }
         
         .footer-actions { background-color: var(--header-bg); padding: 20px; text-align: center; border-top: 1px solid var(--border-color); }
-        .btn-download { background-color: var(--dl-btn-bg); color: var(--dl-btn-text); border: none; padding: 12px 28px; font-size: 15px; font-weight: bold; border-radius: 8px; cursor: pointer; transition: all 0.2s; box-shadow: 0 4px 10px rgba(0,0,0,0.3);}
+        .btn-download { background-color: var(--dl-btn-bg); color: var(--dl-btn-text); border: none; padding: 9px 22px; font-size: 15px; font-weight: bold; border-radius: 8px; cursor: pointer; transition: all 0.2s; box-shadow: 0 4px 10px rgba(0,0,0,0.3);}
         .btn-download:hover { background-color: var(--dl-btn-hover); color: var(--bg-page); transform: translateY(-2px);}
 
         /* --- Responsive layout for tablets & phones --- */
@@ -333,7 +333,7 @@
             <div class="brand-sub">Professional Resume Generator</div>
             
             <select id="industry-preset">
-                <option value="">-- Select Industry for Auto-Fill Template --</option>
+                <option value="">-- Select Industry To Auto-Fill --</option>
                 <option value="master">General / Master Template</option>
                 <option value="agriculture">Agriculture, Forestry and Fishing</option>
                 <option value="mining">Mining</option>
@@ -367,28 +367,28 @@
                     <input type="radio" name="resumeTheme" value="experience" checked>
                     <div class="theme-card">
                         <h4>Experience</h4>
-                        <p>Classic Timeline layout. Best for standard, continuous work history.</p>
+                        <p>Classic timeline. Best for continuous work history.</p>
                     </div>
                 </label>
                 <label class="theme-option">
                     <input type="radio" name="resumeTheme" value="skills">
                     <div class="theme-card">
                         <h4>Skills-Based</h4>
-                        <p>Focuses on core abilities. Perfect for bridging gaps in employment.</p>
+                        <p>Shows your core skills. Good for gaps in work history.</p>
                     </div>
                 </label>
                 <label class="theme-option">
                     <input type="radio" name="resumeTheme" value="designer">
                     <div class="theme-card">
                         <h4>Designer</h4>
-                        <p>High visual impact. Perfect for client-facing or creative roles.</p>
+                        <p>Strong visual style. Good for creative or client-facing roles.</p>
                     </div>
                 </label>
                 <label class="theme-option">
                     <input type="radio" name="resumeTheme" value="ats">
                     <div class="theme-card">
-                        <h4>ATS Optimized</h4>
-                        <p>100% Scanner Compliant. Bypasses robotic tracking filters.</p>
+                        <h4>ATS Optimised</h4>
+                        <p>Plain layout that applicant tracking systems (ATS) can read.</p>
                     </div>
                 </label>
             </div>
@@ -411,7 +411,7 @@
                     <div class="section-title">Core Skills</div>
                     <div class="form-group">
                         <label for="skills">Skills</label>
-                        <span class="hint-text">Tip: Use the search bar at the top to add skills!</span>
+                        <span class="hint-text">Tip: Use the search bar at the top to add skills.</span>
                         <textarea id="skills" placeholder="Customer Service&#10;Time Management"></textarea>
                     </div>
 
@@ -425,7 +425,7 @@
                 <section class="content-area">
                     <div class="section-title">Professional Profile</div>
                     <div class="form-group">
-                        <textarea id="profileSummary" style="min-height: 90px;" placeholder="Write a short, powerful summary detailing your core career background..."></textarea>
+                        <textarea id="profileSummary" style="min-height: 90px;" placeholder="Write a short summary of your career."></textarea>
                     </div>
 
                     <div class="section-title">Career Highlights (STAR)</div>
@@ -443,7 +443,7 @@
                                 <input type="text" class="jobDate" placeholder="Dates (e.g., 2022 - Present)" style="flex: 1;">
                             </div>
                             <div class="form-group"><input type="text" class="jobCompany" placeholder="Company Name / Organisation"></div>
-                            <div class="form-group"><label>Key Responsibilities (One per line)</label><textarea class="jobResp" style="min-height:70px;"></textarea></div>
+                            <div class="form-group"><label>Key Responsibilities (One Per Line)</label><textarea class="jobResp" style="min-height:70px;"></textarea></div>
                         </div>
                     </div>
                     <button id="btn-add-job" class="action-btn">+ Add Another Role</button>
@@ -455,14 +455,14 @@
         </div>
 
         <footer class="footer-actions">
-            <button id="btn-download" class="btn-download">⬇️ Download Finished Document (.doc)</button>
+            <button id="btn-download" class="btn-download">⬇️ Download Document (.doc)</button>
         </footer>
     </main>
 
     <aside class="preview-pane" id="previewPane">
         <header class="preview-header">
             <h3 class="preview-title">Live Document Preview</h3>
-            <button id="btn-close-preview" class="action-btn" style="margin:0;">Close X</button>
+            <button id="btn-close-preview" class="action-btn" style="margin:0;">Close</button>
         </header>
         <div class="preview-frame-container">
             <iframe id="preview-frame"></iframe>
@@ -505,13 +505,13 @@
             </div>
             <div class="atlas-card">
                 <h4>Data Source</h4>
-                <div class="atlas-sub">Indicative summary compiled from ABS Labour Force Surveys & National Skills Commission data. Figures are periodically updated, not real-time — check the official Atlas for current numbers.</div>
+                <div class="atlas-sub">Indicative summary from ABS Labour Force Surveys and National Skills Commission data. It is not live data. Check the official Atlas for current numbers.</div>
                 <a href="https://www.jobsandskills.gov.au/jobs-and-skills-atlas" target="_blank" style="color: var(--primary); font-size: 12px; text-decoration: none; display: inline-block; margin-top: 5px; font-weight:bold;">View Official Atlas ↗</a>
             </div>
         </div>
 
         <div class="atlas-advice">
-            <h4>Resume Strategy for this Region:</h4>
+            <h4>Resume Strategy For This Region</h4>
             <p id="atlas-strategy">Highlight hands-on reliability, technical trades, and WHS compliance. If transitioning from power generation/heavy industry into new trades, use the <strong>Skills-Based</strong> template to emphasize adaptable core competencies.</p>
         </div>
     </div>
@@ -697,7 +697,7 @@ document.getElementById('industry-preset').addEventListener('change', function(e
     const ind = e.target.value;
     if(!ind) return;
     
-    if(confirm("Load the auto-fill template for this industry? This will overwrite your current inputs below.")) {
+    if(confirm("Load the template for this industry? It replaces the text you typed below.")) {
         const data = industryTemplates[ind];
         document.getElementById('tagline').value = data.tagline;
         document.getElementById('skills').value = data.skills;
@@ -772,7 +772,7 @@ function addJobBlock(title = "", dates = "", company = "", resps = "") {
             <input type="text" class="jobCompany" placeholder="Company Name / Organisation" value="${company}">
         </div>
         <div class="form-group">
-            <label>Key Responsibilities (One per line)</label>
+            <label>Key Responsibilities (One Per Line)</label>
             <textarea class="jobResp" style="min-height:70px;">${resps}</textarea>
         </div>
     `;
@@ -803,7 +803,7 @@ function downloadDocx() {
     if (missing.length > 0) {
         const proceed = confirm(
             "Your resume is missing " + missing.join(", ") + ".\n\n" +
-            "You can still download it, but recruiters will see placeholder text in these spots. Download anyway?"
+            "You can still download it. Recruiters will see placeholder text in these spots. Download anyway?"
         );
         if (!proceed) return;
     }
